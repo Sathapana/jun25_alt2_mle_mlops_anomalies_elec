@@ -5,6 +5,7 @@
 **Literature Review:** [docs/revue-litterature.md](revue-litterature.md)  
 **Methodology:** [docs/eda-preprocessing-methodology.md](eda-preprocessing-methodology.md)  
 **Notebooks:**
+- [00_know_data.ipynb](../notebooks/00_know_data.ipynb) *(Start here — newcomer data orientation)*
 - [01_data_quality_audit.ipynb](../notebooks/01_data_quality_audit.ipynb)
 - [02_distribution_thermosensitivity.ipynb](../notebooks/02_distribution_thermosensitivity.ipynb)
 - [03_seasonality_calendar.ipynb](../notebooks/03_seasonality_calendar.ipynb)
