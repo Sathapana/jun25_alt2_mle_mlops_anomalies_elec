@@ -36,6 +36,9 @@ mlops = [
 # (exclure avec `--no-dev`, par exemple dans les images Docker de production).
 [dependency-groups]
 dev = [
+    "ipykernel>=7.4.0",
+    "nbconvert>=7.17.2",
+    "nbformat>=5.11.1",
     "pre-commit>=4.0.0",
     "pytest>=8.2.0",
     "pytest-cov>=5.0.0",
