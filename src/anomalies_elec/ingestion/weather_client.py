@@ -277,7 +277,7 @@ def backfill_weather(
         hourly_df = client.fetch_hourly_archive(win_start, win_end, locations=cfg.weather.locations)
         if hourly_df.empty:
             continue
-        regional_15m = align_weather_to_15min_utc(hourly_df, freq=cfg.project.freq)
+        regional_15m = align_weather_to_15min_utc(hourly_df, freq="15min")
         national_15m = compute_population_weighted_national(
             regional_15m,
             locations=cfg.weather.locations,

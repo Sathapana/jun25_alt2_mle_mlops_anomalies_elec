@@ -23,6 +23,7 @@ dependencies = [
     "scipy>=1.13.0",
     "sqlalchemy>=2.0.30",
     "uvicorn>=0.30.0",
+    "vacances-scolaires-france>=0.12.0",
 ]
 
 [project.optional-dependencies]

@@ -15,7 +15,7 @@ class ProjectConfig(BaseModel):
     version: str = "0.1.0"
     default_scope: str = "national"
     default_unique_id: str = "FR"
-    freq: str = "15min"
+    freq: str = "30min"
     timezone: str = "Europe/Paris"
 
 
@@ -40,15 +40,26 @@ class IngestionConfig(BaseModel):
 
 
 class ModelsConfig(BaseModel):
-    weekly_lag_steps: int = 672
-    mstl_season_lengths: list[int] = Field(default_factory=lambda: [96, 672])
+    weekly_lag_steps: int = 336
+    mstl_season_lengths: list[int] = Field(default_factory=lambda: [48, 336])
     prediction_interval_level: int = 99
-    ewma_span: int = 4
+    ewma_span: int = 2
     z_search_min: float = 2.0
     z_search_max: float = 10.0
     z_search_steps: int = 33
     pruning_min_decrease_p: float = 0.13
     alert_budget_per_week: int = 5
+
+
+class PreprocessingConfig(BaseModel):
+    target_freq: str = "30min"
+    max_impute_gap_minutes: int = 60
+    heating_threshold_c: float = 15.1
+    cooling_threshold_c: float = 21.7
+    temp_ewma_hours: int = 24
+    boxcox_lambda: float = 0.19
+    holiday_window_days: int = 2
+    level_subdir: str = "level=national"
 
 
 class StorageConfig(BaseModel):
@@ -104,6 +115,7 @@ class AppConfig(BaseModel):
     project: ProjectConfig = Field(default_factory=ProjectConfig)
     ingestion: IngestionConfig = Field(default_factory=IngestionConfig)
     models: ModelsConfig = Field(default_factory=ModelsConfig)
+    preprocessing: PreprocessingConfig = Field(default_factory=PreprocessingConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
     monitoring: MonitoringConfig = Field(default_factory=MonitoringConfig)
     weather: WeatherConfig = Field(default_factory=WeatherConfig)
