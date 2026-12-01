@@ -40,6 +40,11 @@ preprocessing:
   boxcox_lambda: 0.19            # Critère de Guerrero (EDA Phase 1)
   holiday_window_days: 2         # Fenêtre [-2, +2] jours autour des fériés
   level_subdir: "level=national"
+  residuals_level_subdir: "level=national_residuals"
+  mstl_robust: true              # Pondération bisquare LOESS (Hyndman FPP3)
+  mstl_stl_jump: 10              # Accélération LOESS de Cleveland (jump=10 sur chunks annuels)
+  mstl_chunk_context_days: 35    # Contexte de chauffe (5 semaines) par bloc annuel
+  mstl_use_boxcox: false         # Option : ajuster sur y_boxcox (lambda=0.19) puis inverser vers MW
 
 storage:
   # "parquet" (défaut, local & tests) ou "postgres" (une fois PostgresStore implémenté par P1).

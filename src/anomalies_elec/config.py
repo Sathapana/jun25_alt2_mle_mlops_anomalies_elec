@@ -60,6 +60,11 @@ class PreprocessingConfig(BaseModel):
     boxcox_lambda: float = 0.19
     holiday_window_days: int = 2
     level_subdir: str = "level=national"
+    residuals_level_subdir: str = "level=national_residuals"
+    mstl_robust: bool = True
+    mstl_stl_jump: int = 10
+    mstl_chunk_context_days: int = 35
+    mstl_use_boxcox: bool = False
 
 
 class StorageConfig(BaseModel):

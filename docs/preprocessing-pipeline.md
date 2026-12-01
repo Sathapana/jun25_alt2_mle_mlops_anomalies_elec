@@ -8,7 +8,7 @@
 
 ## 1. Overview & Design Decisions
 
-Implemented under `src/anomalies_elec/features/` (`calendar_fr.py`, `weather_features.py`, `preprocess.py`), this deterministic, idempotent pipeline operationalizes **Steps 1–5** of [docs/eda-preprocessing-methodology.md §3](eda-preprocessing-methodology.md#L74-L125) using the empirical thresholds calibrated in [docs/eda-findings.md](eda-findings.md) and the architectural principles of [docs/revue-litterature.md](revue-litterature.md):
+Implemented under `src/anomalies_elec/features/` (`calendar_fr.py`, `weather_features.py`, `preprocess.py`, `residuals.py`), this deterministic, idempotent pipeline operationalizes **Steps 1–6** of [docs/eda-preprocessing-methodology.md §3](eda-preprocessing-methodology.md#L74-L138) using the empirical thresholds calibrated in [docs/eda-findings.md](eda-findings.md) and the architectural principles of [docs/revue-litterature.md](revue-litterature.md):
 
 1. **Step 1 — Temporal Standardization & Unified 30-min UTC Grid (*Hyndman & Athanasopoulos, FPP3*, [revue §2.1](revue-litterature.md#L22-L38)):**
    - Standardizes `eco2mix-national-cons-def` and `eco2mix-national-tr` onto a strict `:00` / `:30` **UTC** grid (`project.freq: "30min"` in [configs/default.yaml](../configs/default.yaml)), eliminating March/October DST index breaks on fixed-lag seasonal lookups while preserving local time (`hour_local`, `local_slot`, `is_dst_transition`).
@@ -79,11 +79,36 @@ Read back in Python via `read_processed_partitions(Path("data/processed/level=na
 | **Step 3: Controlled Gap Handling** | **Followed (Adapted)** | `impute_short_gaps` interpolates interior gaps $\le 60\text{ min}$ ($\le 2$ steps at `30min`) with `is_imputed=True` and leaves $> 60\text{ min}$ masked as `NaN`. |
 | **Step 4: Calendar & Weather Features (*Prophet* / *FPP3*)** | **Followed** | `calendar_fr.py` + `weather_features.py` implement all proposed features (`is_holiday_fr`, `is_bridge_day`, `holiday_window`, `school_holiday_weight` via `vacances-scolaires-france`, `day_of_week_effective`, `hdd`, `cdd`, `temp_ewma_24h`) without `CmdStan`. |
 | **Step 5: Canonical Nixtla Output (*StatsForecast*)** | **Followed (Adapted)** | `preprocess.py` outputs `(unique_id, ds, y)` + `y_boxcox` ($\lambda=0.19$) + `y_lag_effective_7d`. Uses `unique_id="FR"` (matching `01_schema.sql` & `weather.parquet`) instead of `"FR_conso"`. |
-| **Step 6: Residual Extraction & EWMA (*Telemanom* / *Luminol*)** | **Decoupled (P2)** | Intentionally kept in P2's `src/anomalies_elec/models/` (`baselines.py`, `deseasonalize.py`, `thresholding.py`, `correlator.py`); `configs/default.yaml` updated (`[48, 336]`, `336`, `ewma_span=2`) for seamless handoff. |
+| **Step 6: Residual Extraction & EWMA (*Telemanom* / *Luminol*)** | **Followed** | `features/residuals.py` (`python -m anomalies_elec.features.residuals`) runs robust `StatsForecast MSTL [48, 336]` (`level=[99]`, `stl_jump=10`, `35d` chunk context, optional `--use-boxcox`), extracts all 4 parallel error streams (`err_j7_effective`, `err_rte`, `err_mstl`, `err_mstl_deriv`), and applies EWMA (`span=2`), handing off cleanly to P2's `models/thresholding.py` & `models/correlator.py`. |
 
 ---
 
-## 5. References
+## 5. Step 6 CLI & Observed Residual Metrics (`level=national_residuals`)
+
+```bash
+# Full 2012-2026 extraction (default: robust=True, raw MW)
+uv run python -m anomalies_elec.features.residuals
+
+# Optional slice or Box-Cox inverse-transformed intervals
+uv run python -m anomalies_elec.features.residuals --start-date 2022-01-01 --use-boxcox
+```
+
+### Observed Real-Data Execution (`2026-12-01`, `261,548` rows, `247.85 s`, `16` partitions)
+
+- **Configuration:** `robust=True`, `stl_jump=10`, `chunk_context_days=35`, `use_boxcox=False`, `level=99`, `ewma_span=2`.
+- **99% Interval Exceedances (`mstl_outside_99`):** `6,836` points (`2.614%` > `1%` Gaussian expectation, confirming heavy tails).
+
+| Error Stream | $N$ | MAE (MW) | RMSE (MW) | $\|e\|_{99\%}$ (MW) | Excess Kurtosis | Literature Basis |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`residual_mstl`** ($R_t$) | `261,548` | `178.09` | `296.38` | `1,146.95` | `27.14` | Hyndman (*FPP3*) + Nixtla (`StatsForecast`) |
+| **`ewma_err_mstl`** (`span=2`) | `261,548` | `178.09` | `266.20` | `1,008.51` | `36.42` | Hundman et al. (*NASA Telemanom*) |
+| **`err_mstl_deriv`** ($|\Delta R_t|$) | `261,547` | `232.25` | `381.70` | `1,364.05` | `76.65` | LinkedIn (`Luminol` derivative score) |
+| **`err_rte`** ($|y_t - \hat{y}_t^{\text{RTE}}|$) | `261,518` | `780.23` | `1,615.66` | `3,055.00` | `1,214.77` | Level 1 RTE Baseline |
+| **`err_j7_effective`** | `261,212` | `3,305.08` | `4,834.91` | `15,843.78` | `4.26` | Calendar-adjusted $J-7$ Baseline |
+
+---
+
+## 6. References
 
 1. Hyndman, R. J., & Athanasopoulos, G. *Forecasting: Principles and Practice (3rd ed.)*, Chapter 3: Time series decomposition. [otexts.com/fpp3](https://otexts.com/fpp3/decomposition.html)
 2. Nixtla. *StatsForecast — Anomaly Detection Tutorial*. [nixtlaverse.nixtla.io](https://nixtlaverse.nixtla.io/statsforecast/docs/tutorials/anomalydetection.html)
