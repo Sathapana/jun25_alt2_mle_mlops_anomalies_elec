@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +22,12 @@ from anomalies_elec.features.residuals import (
     inverse_boxcox,
 )
 
+HAS_STATSFORECAST = importlib.util.find_spec("statsforecast") is not None
+requires_statsforecast = pytest.mark.skipif(
+    not HAS_STATSFORECAST,
+    reason="statsforecast est une dépendance optionnelle (`uv sync --extra mlops`)",
+)
+
 
 def _synthetic_processed_28d(tmp_path: Path) -> pd.DataFrame:
     n_points = 48 * 28
@@ -37,6 +44,7 @@ def _synthetic_processed_28d(tmp_path: Path) -> pd.DataFrame:
     return preprocess_series(raw, weather_df=weather, config=cfg)
 
 
+@requires_statsforecast
 def test_extract_mstl_components_robust_and_99_intervals(tmp_path: Path) -> None:
     proc = _synthetic_processed_28d(tmp_path)
     # 28 cycles journaliers (48) pour que la pondération bisquare robuste (STL) isole le pic
@@ -56,6 +64,7 @@ def test_extract_mstl_components_robust_and_99_intervals(tmp_path: Path) -> None
     assert float(res["mstl_outside_99"].mean()) < 0.05
 
 
+@requires_statsforecast
 def test_extract_mstl_components_boxcox_inverse_transform(tmp_path: Path) -> None:
     proc = _synthetic_processed_28d(tmp_path)
     res = extract_mstl_components(
@@ -100,6 +109,7 @@ def test_compute_parallel_error_streams_and_ewma() -> None:
         assert col in out.columns
 
 
+@requires_statsforecast
 def test_build_residual_features_partition_roundtrip(tmp_path: Path) -> None:
     proc = _synthetic_processed_28d(tmp_path)
     cfg = AppConfig(
@@ -113,3 +123,66 @@ def test_build_residual_features_partition_roundtrip(tmp_path: Path) -> None:
     reloaded = read_processed_partitions(out_root)
     assert len(reloaded) == len(res)
     assert "ewma_err_mstl_deriv" in reloaded.columns
+
+
+def test_inverse_boxcox_roundtrip() -> None:
+    z = (np.power(50000.0, 0.19) - 1.0) / 0.19
+    assert float(inverse_boxcox(np.array([z]), 0.19)[0]) == pytest.approx(50000.0)
+    assert float(inverse_boxcox(np.array([np.log(50000.0)]), 0.0)[0]) == pytest.approx(50000.0)
+
+
+def test_extract_mstl_components_empty_df() -> None:
+    empty = pd.DataFrame(columns=["unique_id", "ds", "y"])
+    out = extract_mstl_components(empty, level=99)
+    for col in ("y_hat_mstl", "mstl_lo_99", "mstl_hi_99", "mstl_outside_99", "residual_mstl"):
+        assert col in out.columns
+    assert out.empty
+
+
+def test_build_residual_features_partition_roundtrip_stubbed(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    proc = _synthetic_processed_28d(tmp_path).iloc[:96].copy()
+
+    def _fake_mstl_chunk(
+        chunk_df: pd.DataFrame,
+        season_lengths: list[int],
+        freq: str,
+        level: int,
+        robust: bool,
+        stl_jump: int,
+        use_boxcox: bool,
+        boxcox_lambda: float,
+    ) -> pd.DataFrame:
+        out = chunk_df.copy()
+        out["y_hat_mstl"] = out["y"].astype("float64") - 100.0
+        out[f"mstl_lo_{level}"] = out["y_hat_mstl"] - 500.0
+        out[f"mstl_hi_{level}"] = out["y_hat_mstl"] + 500.0
+        out[f"mstl_outside_{level}"] = False
+        out["residual_mstl"] = 100.0
+        return out
+
+    monkeypatch.setattr("anomalies_elec.features.residuals._fit_single_mstl_chunk", _fake_mstl_chunk)
+
+    cfg = AppConfig(
+        models=ModelsConfig(mstl_season_lengths=[48, 336], ewma_span=2),
+        preprocessing=PreprocessingConfig(mstl_robust=True, mstl_use_boxcox=False),
+        storage=StorageConfig(data_dir=tmp_path),
+    )
+    res = build_residual_features(proc, config=cfg)
+    out_root = tmp_path / "processed" / "level=national_residuals"
+    write_processed_partitions(res, out_root)
+    reloaded = read_processed_partitions(out_root)
+    assert len(reloaded) == len(res)
+    for col in (
+        "err_j7_effective",
+        "err_rte",
+        "err_mstl",
+        "err_mstl_deriv",
+        "ewma_err_j7_effective",
+        "ewma_err_rte",
+        "ewma_err_mstl",
+        "ewma_err_mstl_deriv",
+    ):
+        assert col in reloaded.columns

@@ -51,8 +51,14 @@ def _fit_single_mstl_chunk(
     boxcox_lambda: float,
 ) -> pd.DataFrame:
     """Ajuste StatsForecast `MSTL` sur un bloc temporel contigu et retourne le DataFrame enrichi."""
-    from statsforecast import StatsForecast
-    from statsforecast.models import MSTL
+    try:
+        from statsforecast import StatsForecast
+        from statsforecast.models import MSTL
+    except ModuleNotFoundError as exc:
+        raise ModuleNotFoundError(
+            "Le paquet optionnel 'statsforecast' est requis pour l'étape 6 (MSTL). "
+            "Installez l'extra mlops avec : uv sync --extra mlops"
+        ) from exc
 
     lo_col = f"mstl_lo_{level}"
     hi_col = f"mstl_hi_{level}"
