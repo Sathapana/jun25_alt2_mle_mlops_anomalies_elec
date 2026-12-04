@@ -28,9 +28,10 @@ def test_rte_forecast_baseline_and_dynamic_threshold_detect_injected_anomaly(
 def test_weekly_lag_and_deseasonalizer_produce_valid_residuals(
     synthetic_eco2mix_df: pd.DataFrame,
 ) -> None:
-    j7 = WeeklyLagBaseline(lag_steps=96).compute_residuals(synthetic_eco2mix_df)
+    j7 = WeeklyLagBaseline(lag_steps=96, calendar_aware=False).compute_residuals(synthetic_eco2mix_df)
     assert "residual" in j7.columns
-    assert not j7["residual"].isna().any()
+    assert j7["residual"].iloc[:96].isna().all()
+    assert not j7["residual"].iloc[96:].isna().any()
 
     mstl = MultiSeasonalDeseasonalizer(season_lengths=[96]).compute_residuals(synthetic_eco2mix_df)
     detector = DynamicThresholdDetector(ewma_span=4, pruning_p=0.13)
