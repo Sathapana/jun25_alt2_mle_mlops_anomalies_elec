@@ -101,21 +101,12 @@ def enrich_french_calendar(
     is_friday_bridge = (weekdays == 4) & prev_day_is_holiday & (~out["is_holiday_fr"])
     out["is_bridge_day"] = is_monday_bridge | is_friday_bridge
 
-    # Changement d'heure été/hiver : jour local où le décalage UTC change par rapport à la veille
-    utc_offsets = ds_local.map(lambda ts: ts.utcoffset())
-    day_offsets = pd.DataFrame({"local_date": local_dates, "offset": utc_offsets}).drop_duplicates(
-        subset=["local_date"]
-    )
-    day_offsets["offset_changed"] = day_offsets["offset"] != day_offsets["offset"].shift(1)
-    if not day_offsets.empty:
-        day_offsets.iloc[0, day_offsets.columns.get_loc("offset_changed")] = False
+    # Changement d'heure été/hiver : jour local qui ne dure pas 24 h (23 h en mars, 25 h en octobre).
+    # On calcule la durée entre deux minuits locaux consécutifs, indépendamment des données présentes.
+    day_starts = pd.date_range(min(unique_dates), max(unique_dates) + timedelta(days=1), freq="D", tz=timezone)
+    is_dst_day = (day_starts[1:] - day_starts[:-1]) != pd.Timedelta(hours=24)
+    dst_dates = set(day_starts[:-1][is_dst_day].date)
 
-    offsets_per_day = (
-        pd.DataFrame({"local_date": local_dates, "offset": utc_offsets}).groupby("local_date")["offset"].nunique()
-    )
-    dst_dates = set(offsets_per_day[offsets_per_day > 1].index).union(
-        set(day_offsets.loc[day_offsets["offset_changed"], "local_date"])
-    )
     out["is_dst_transition"] = local_dates.isin(dst_dates)
 
     # Indicateurs horaires et de régime effectif (Phase 2)
