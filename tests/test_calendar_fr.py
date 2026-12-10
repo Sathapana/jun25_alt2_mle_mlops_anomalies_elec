@@ -59,3 +59,17 @@ def test_school_holidays_by_zone() -> None:
     assert out["is_school_holiday_C"].tolist() == [False, True, False, True]
     # La colonne existante reste cohérente : fraction des zones en vacances
     assert out["school_holiday_weight"].tolist() == pytest.approx([1 / 3, 1 / 3, 0.0, 1.0])
+
+
+def _dst_flag_single_row(ts_utc: str) -> bool:
+    """Appelle l'enrichissement sur une seule ligne et renvoie `is_dst_transition`."""
+    df = pd.DataFrame({"unique_id": ["FR"], "ds": pd.to_datetime([ts_utc], utc=True), "y": [50000.0]})
+    return bool(enrich_french_calendar(df)["is_dst_transition"].iloc[0])
+
+
+def test_dst_flag_single_row() -> None:
+    # Appel ponctuel (ex. API /detect) : une seule ligne, sans le reste de la journée
+    assert _dst_flag_single_row("2026-03-29 12:00:00+00:00")  # jour J de mars
+    assert _dst_flag_single_row("2026-10-25 12:00:00+00:00")  # jour J d'octobre
+    assert not _dst_flag_single_row("2026-03-30 12:00:00+00:00")  # lendemain de mars
+    assert not _dst_flag_single_row("2026-10-26 12:00:00+00:00")  # lendemain d'octobre
