@@ -1,18 +1,132 @@
-# Catalogue d'événements historiques de référence (Niveau 1)
+# Catalogue d'événements historiques de référence (Niveau 1) — source de vérité unique (SCRUM-15)
 # Sert à l'évaluation qualitative du détecteur face à des régimes atypiques ou chocs connus.
+#
+# Champs obligatoires : id, name, category, start_date, end_date, expected_alert
+#   - expected_alert : une alerte est-elle attendue sur la consommation NATIONALE (détecteur Niveau 1) ?
+#     Hypothèse à vérifier dans éCO2mix en comparant au profil saisonnier de référence.
+# Champs optionnels : expected_behavior, source_url, impact_source_url, notes
+# Catégories : cold_wave, heatwave, holiday, social_movement, covid_lockdown, dst_change, energy_crisis
+# Ne pas renommer les id existants : ils sont utilisés par les notebooks 04/05 et les tests.
 reference_events:
   - id: "cold_wave_feb_2012"
     name: "Vague de froid exceptionnelle (Février 2012)"
     category: "cold_wave"
     start_date: "2012-02-01"
     end_date: "2012-02-14"
+    expected_alert: true
     expected_behavior: "Ne pas déclencher d'alerte continue sur 2 semaines une fois la tendance/prévision RTE prise en compte ; signaler uniquement le pic historique du 08/02 (~102 GW)."
+    source_url: "https://meteofrance.com/meteo-a-z/fevrier-2012-une-vague-de-froid-exceptionnelle-en-france"
+    impact_source_url: "https://assets.rte-france.com/prod/public/2021-12/Bilan-previsionnel-2019-rapport.pdf"
+    notes: "RTE documente un pic d'environ 102 GW le 8 février vers 19 h."
+
+  - id: "cold_wave_jan_2017"
+    name: "Épisode froid de janvier 2017"
+    category: "cold_wave"
+    start_date: "2017-01-17"
+    end_date: "2017-01-26"
+    expected_alert: true
+    source_url: "https://meteofrance.fr/sites/meteofrance.fr/files/files/editorial/Bilan-climatique-definitif-annee2017-V2.pdf"
+    notes: "Hausse plausible par rapport au profil de saison. Écart à vérifier dans éCO2mix."
+
+  - id: "cold_wave_feb_2018"
+    name: "Vague de froid de février 2018"
+    category: "cold_wave"
+    start_date: "2018-02-26"
+    end_date: "2018-02-28"
+    expected_alert: true
+    source_url: "https://meteofrance.com/actualites/froid-en-mars-quelques-precedents"
+    notes: "Hausse plausible par rapport au profil de saison. Écart à vérifier dans éCO2mix."
+
+  - id: "covid_lockdown_mar_2020"
+    name: "Premier confinement national"
+    category: "covid_lockdown"
+    start_date: "2020-03-17"
+    end_date: "2020-05-10"
+    expected_alert: true
+    source_url: "https://www.vie-publique.fr/files/rapport/pdf/290629.pdf"
+    impact_source_url: "https://assets.rte-france.com/prod/public/2024-07/Bilan%20electrique-2020.pdf"
+    notes: "RTE documente une baisse de consommation dès les premiers jours. Le déconfinement commence le 11 mai."
+
+  - id: "covid_lockdown_oct_2020"
+    name: "Deuxième confinement national"
+    category: "covid_lockdown"
+    start_date: "2020-10-30"
+    end_date: "2020-12-14"
+    expected_alert: true
+    source_url: "https://www.vie-publique.fr/files/rapport/pdf/290629.pdf"
+    notes: "Baisse par rapport au profil de saison à vérifier, notamment au début. La sortie du confinement intervient le 15 décembre."
+
+  - id: "covid_lockdown_apr_2021"
+    name: "Troisième confinement national (écoles fermées)"
+    category: "covid_lockdown"
+    start_date: "2021-04-03"
+    end_date: "2021-05-02"
+    expected_alert: false
+    source_url: "https://www.vie-publique.fr/en-bref/279272-covid-19-fermeture-des-ecoles-et-deplacements-limites"
+    notes: "Proposé par Yousra. Déplacements limités à 10 km et écoles fermées (primaire jusqu'au 25/04, collèges et lycées jusqu'au 02/05). Activité économique bien moins réduite qu'en 2020 : baisse attendue modérée, à vérifier dans éCO2mix."
+
+  - id: "heatwave_jun_2022"
+    name: "Vague de chaleur de juin 2022"
+    category: "heatwave"
+    start_date: "2022-06-15"
+    end_date: "2022-06-19"
+    expected_alert: true
+    source_url: "https://meteofrance.com/actualites/changement-climatique-lete-2022-et-ses-extremes-meteorologiques-pourraient-etre-la-norme"
+    notes: "Hausse plausible aux heures chaudes par rapport au profil de saison. Écart à vérifier dans éCO2mix."
+
+  - id: "heatwave_jul_2022"
+    name: "Vague de chaleur de juillet 2022"
+    category: "heatwave"
+    start_date: "2022-07-12"
+    end_date: "2022-07-25"
+    expected_alert: true
+    source_url: "https://meteofrance.com/actualites/changement-climatique-lete-2022-et-ses-extremes-meteorologiques-pourraient-etre-la-norme"
+    notes: "Hausse plausible aux heures chaudes par rapport au profil de saison. Écart à vérifier dans éCO2mix."
+
+  - id: "heatwave_aug_2022"
+    name: "Vague de chaleur de fin juillet et début août 2022"
+    category: "heatwave"
+    start_date: "2022-07-31"
+    end_date: "2022-08-13"
+    expected_alert: true
+    source_url: "https://meteofrance.com/actualites/changement-climatique-lete-2022-et-ses-extremes-meteorologiques-pourraient-etre-la-norme"
+    notes: "Hausse plausible aux heures chaudes par rapport au profil de saison. Écart à vérifier dans éCO2mix."
+
+  - id: "sobriety_winter_2022_23"
+    name: "Sobriété énergétique de l'hiver 2022-2023"
+    category: "energy_crisis"
+    start_date: "2022-10-01"
+    end_date: "2023-02-28"
+    expected_alert: false
+    expected_behavior: "Ne pas déclencher d'alerte continue : baisse structurelle de la demande (prix élevés + plan de sobriété), à traiter comme un régime atypique et non comme une dégradation du modèle."
+    source_url: "https://www.vie-publique.fr/en-bref/291792-coupures-delectricite-un-risque-faible-pour-lhiver-2023-2024"
+    notes: "Proposé par Yousra. Consommation électrique réduite d'environ 9 % sur l'hiver 2022-2023. L'EDA (docs/eda-findings.md) observe le résidu maximal entre le 15/11 et le 15/12/2022."
+
+  - id: "edf_strike_start_mar_2023"
+    name: "Début de la grève reconductible dans les centrales EDF"
+    category: "social_movement"
+    start_date: "2023-03-03"
+    end_date: "2023-03-03"
+    expected_alert: false
+    source_url: "https://www.latribune.fr/depeches/reuters/KBN2V51AU/france-les-agents-d-edf-en-greve-vendredi-dans-les-centrales-nucleaires-selon-la-cgt.html"
+    notes: "Cas à revoir pour un détecteur de production. La grève seule ne justifie pas une alerte sur la demande nationale."
+
+  - id: "industrial_strike_mar_2023"
+    name: "Mouvements sociaux sur le parc de production (Mars 2023)"
+    category: "social_movement"
+    start_date: "2023-03-07"
+    end_date: "2023-03-10"
+    expected_alert: false
+    expected_behavior: "Détecter les décrochages brusques de production par filière et d'échanges aux frontières."
+    source_url: "https://www.boursorama.com/bourse/actualites/edf-baisse-de-9-9-gw-de-la-production-d-electricite-a-cause-des-greves-porte-parole-15f701b75963fe0d39c864d5648be8f5"
+    notes: "Le 7 mars 2023, EDF a signalé une baisse de production de 9,9 GW. Alerte attendue côté production (Niveau 2), pas sur la demande nationale."
 
   - id: "august_15_weekend"
     name: "Dimanche & Pont du 15 Août (Creux estival)"
     category: "holiday"
     start_date: "2023-08-12"
     end_date: "2023-08-16"
+    expected_alert: false
     expected_behavior: "Aucune fausse alerte de chute de consommation grâce à la désaisonnalisation et aux indicateurs calendaires (férié + pont)."
 
   - id: "heatwave_aug_2023"
@@ -20,11 +134,95 @@ reference_events:
     category: "heatwave"
     start_date: "2023-08-18"
     end_date: "2023-08-25"
+    expected_alert: true
     expected_behavior: "Identifier un régime saisonnier atypique (hausse climatisation + baisse disponibilité thermique) sans saturer le budget de 5 alertes/semaine."
 
-  - id: "industrial_strike_mar_2023"
-    name: "Mouvements sociaux sur le parc de production (Mars 2023)"
-    category: "social_movement"
-    start_date: "2023-03-07"
-    end_date: "2023-03-10"
-    expected_behavior: "Détecter les décrochages brusques de production par filière et d'échanges aux frontières."
+  - id: "dst_spring_2025"
+    name: "Passage à l'heure d'été 2025"
+    category: "dst_change"
+    start_date: "2025-03-30"
+    end_date: "2025-03-30"
+    expected_alert: false
+    source_url: "https://www.service-public.gouv.fr/particuliers/actualites/A15263"
+    notes: "Journée locale de 92 quarts d'heure sur une grille à 15 minutes. Aucun trou artificiel ni doublon sur la grille UTC."
+
+  - id: "heatwave_jun_jul_2025"
+    name: "Vague de chaleur de juin-juillet 2025"
+    category: "heatwave"
+    start_date: "2025-06-19"
+    end_date: "2025-07-04"
+    expected_alert: true
+    source_url: "https://meteofrance.com/actualites/une-vague-de-chaleur-exceptionnelle-par-sa-duree-en-debut-dete"
+    notes: "Hausse plausible aux heures chaudes par rapport au profil de saison. Écart à vérifier dans éCO2mix."
+
+  - id: "dst_autumn_2025"
+    name: "Passage à l'heure d'hiver 2025"
+    category: "dst_change"
+    start_date: "2025-10-26"
+    end_date: "2025-10-26"
+    expected_alert: false
+    source_url: "https://www.service-public.gouv.fr/particuliers/actualites/A15263"
+    notes: "Journée locale de 100 quarts d'heure sur une grille à 15 minutes. Aucun trou artificiel ni doublon sur la grille UTC."
+
+  - id: "dst_spring_2026"
+    name: "Passage à l'heure d'été 2026"
+    category: "dst_change"
+    start_date: "2026-03-29"
+    end_date: "2026-03-29"
+    expected_alert: false
+    source_url: "https://www.service-public.gouv.fr/particuliers/actualites/A15263"
+    notes: "Journée locale de 92 quarts d'heure sur une grille à 15 minutes. Aucun trou artificiel ni doublon sur la grille UTC."
+
+  - id: "easter_monday_2026"
+    name: "Lundi de Pâques 2026"
+    category: "holiday"
+    start_date: "2026-04-06"
+    end_date: "2026-04-06"
+    expected_alert: false
+    source_url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2405"
+    notes: "Contrôle de la prise en compte des jours fériés dans la référence historique."
+
+  - id: "labour_day_2026"
+    name: "Fête du Travail 2026"
+    category: "holiday"
+    start_date: "2026-05-01"
+    end_date: "2026-05-01"
+    expected_alert: false
+    source_url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2405"
+    notes: "Contrôle de la prise en compte des jours fériés dans la référence historique."
+
+  - id: "victory_day_2026"
+    name: "Victoire de 1945 (2026)"
+    category: "holiday"
+    start_date: "2026-05-08"
+    end_date: "2026-05-08"
+    expected_alert: false
+    source_url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2405"
+    notes: "Contrôle de la prise en compte des jours fériés dans la référence historique."
+
+  - id: "bastille_day_2026"
+    name: "Fête nationale 2026"
+    category: "holiday"
+    start_date: "2026-07-14"
+    end_date: "2026-07-14"
+    expected_alert: false
+    source_url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2405"
+    notes: "Contrôle de la prise en compte des jours fériés dans la référence historique."
+
+  - id: "assumption_day_2026"
+    name: "Assomption 2026"
+    category: "holiday"
+    start_date: "2026-08-15"
+    end_date: "2026-08-15"
+    expected_alert: false
+    source_url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2405"
+    notes: "Contrôle de la prise en compte des jours fériés dans la référence historique."
+
+  - id: "dst_autumn_2026"
+    name: "Passage à l'heure d'hiver 2026"
+    category: "dst_change"
+    start_date: "2026-10-25"
+    end_date: "2026-10-25"
+    expected_alert: false
+    source_url: "https://www.service-public.gouv.fr/particuliers/actualites/A15263"
+    notes: "Journée locale de 100 quarts d'heure sur une grille à 15 minutes. Aucun trou artificiel ni doublon sur la grille UTC."
