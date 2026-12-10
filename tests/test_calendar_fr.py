@@ -1,6 +1,7 @@
-"""Tests des indicateurs de changement d'heure (SCRUM-20)."""
+"""Tests des indicateurs calendaires : changement d'heure et vacances scolaires par zone (SCRUM-20)."""
 
 import pandas as pd
+import pytest
 
 from anomalies_elec.features.calendar_fr import enrich_french_calendar
 
@@ -36,3 +37,25 @@ def test_dst_flag_october_switch_day_only() -> None:
     assert flags["2026-10-25"]
     assert not flags["2026-10-26"]  # le lendemain n'est PAS un jour de changement d'heure
     assert not flags["2026-10-27"]
+
+
+def test_school_holidays_by_zone() -> None:
+    # Dates choisies pour que les zones A, B et C ne soient pas toutes dans le même état
+    ds = pd.to_datetime(
+        [
+            "2026-02-10 11:00:00+00:00",  # vacances d'hiver : zone A seulement
+            "2026-03-04 11:00:00+00:00",  # vacances d'hiver : zone C seulement
+            "2026-03-10 11:00:00+00:00",  # jour d'école partout
+            "2026-12-22 11:00:00+00:00",  # vacances de Noël : toutes les zones
+        ],
+        utc=True,
+    )
+    df = pd.DataFrame({"unique_id": "FR", "ds": ds, "y": 50000.0})
+
+    out = enrich_french_calendar(df)
+
+    assert out["is_school_holiday_A"].tolist() == [True, False, False, True]
+    assert out["is_school_holiday_B"].tolist() == [False, False, False, True]
+    assert out["is_school_holiday_C"].tolist() == [False, True, False, True]
+    # La colonne existante reste cohérente : fraction des zones en vacances
+    assert out["school_holiday_weight"].tolist() == pytest.approx([1 / 3, 1 / 3, 0.0, 1.0])
