@@ -41,6 +41,14 @@ class IngestionConfig(BaseModel):
 
 class ModelsConfig(BaseModel):
     weekly_lag_steps: int = 336
+    weekly_lag_calendar_aware: bool = True
+    weekly_lag_fallback_expanding_median: bool = False
+    rte_forecast_source: Literal["auto", "j", "j1"] = "auto"
+    rte_sanitize_forecasts: bool = True
+    rte_min_forecast_mw: float | None = 15000.0
+    rte_max_forecast_mw: float | None = 120000.0
+    rte_linear_ramp_min_steps: int = 6
+    rte_linear_ramp_tol_mw: float = 1.5
     mstl_season_lengths: list[int] = Field(default_factory=lambda: [48, 336])
     prediction_interval_level: int = 99
     ewma_span: int = 2
