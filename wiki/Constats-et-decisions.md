@@ -27,6 +27,7 @@ Page de référence pour **ce qu'on a appris sur les données**, **ce qu'on a d�
 | 2026-11-26 | Accès au stockage uniquement via `get_store()` | Même code pour Parquet et PostgreSQL | CONTRIBUTING §2 |
 | 2026-11-27 | Données stockées au **pas d'origine** ; le pas de modélisation est choisi par P2 en couche traitée | Ne pas perdre d'information à l'ingestion | SCRUM-45 |
 | 2026-11-27 | Partition Parquet **par année** *(appliquée, à confirmer en équipe)* | ~5 400 petits fichiers si partition par jour | SCRUM-13 |
+| 2026-12-10 | `configs/reference_events.yaml` = **source unique** du catalogue d'événements ; `expected_alert` = vérité terrain pour l'évaluation | Le code, les tests et les notebooks lisent déjà le YAML ; un CSV en parallèle finirait par diverger | SCRUM-15 |
 
 ## Questions ouvertes
 
