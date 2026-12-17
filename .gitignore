@@ -22,6 +22,8 @@ data/processed/*
 !data/processed/.gitkeep
 data/alerts/*
 !data/alerts/.gitkeep
+data/models/*
+!data/models/.gitkeep
 mlruns/
 mlartifacts/
 *.db

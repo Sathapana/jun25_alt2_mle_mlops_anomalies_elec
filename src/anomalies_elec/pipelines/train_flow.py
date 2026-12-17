@@ -9,6 +9,8 @@ import pandas as pd
 from anomalies_elec.config import AppConfig, load_config
 from anomalies_elec.models.baselines import RTEForecastBaseline, WeeklyLagBaseline
 from anomalies_elec.models.deseasonalize import MultiSeasonalDeseasonalizer
+from anomalies_elec.models.expected_consumption import ExpectedConsumptionModel
+from anomalies_elec.models.expected_consumption import artifact_path as expected_model_artifact_path
 from anomalies_elec.models.thresholding import DynamicThresholdDetector
 
 
@@ -17,13 +19,16 @@ def evaluate_detector(
     detector_type: str = "mstl",
     config: AppConfig | None = None,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
-    """Exécute un détecteur ('baseline_j7', 'baseline_rte', 'mstl') et calcule les métriques."""
+    """Exécute un détecteur ('baseline_j7', 'baseline_rte', 'expected_model', 'mstl') et calcule les métriques."""
     cfg = config or load_config()
 
     if detector_type == "baseline_j7":
         model = WeeklyLagBaseline(lag_steps=cfg.models.weekly_lag_steps)
     elif detector_type == "baseline_rte":
         model = RTEForecastBaseline()
+    elif detector_type == "expected_model":
+        # Modèle entraîné au préalable (SCRUM-22) : `python -m anomalies_elec.models.expected_consumption`
+        model = ExpectedConsumptionModel.load(expected_model_artifact_path(cfg))
     else:
         model = MultiSeasonalDeseasonalizer(
             season_lengths=cfg.models.mstl_season_lengths,

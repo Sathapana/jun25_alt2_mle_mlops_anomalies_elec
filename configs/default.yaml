@@ -31,6 +31,13 @@ models:
   pruning_min_decrease_p: 0.13   # Hundman et al. (KDD 2018)
   alert_budget_per_week: 5
 
+expected_model:
+  # Modèle de consommation attendue (SCRUM-22) : régression additive calendrier + météo
+  train_years: 3                 # Fenêtre glissante d'entraînement (années précédant la fin d'entraînement)
+  fourier_order: 3               # Harmoniques annuelles (durée du jour, habitudes saisonnières)
+  ridge_alpha: 1.0               # Régularisation légère (stabilité numérique)
+  level_correction_days: 7       # Médiane des résidus des N jours précédents ; 0 = désactivée
+
 preprocessing:
   target_freq: "30min"
   max_impute_gap_minutes: 60     # <= 2 pas à 30 min ; > 60 min reste NaN
@@ -55,6 +62,7 @@ storage:
   raw_subdir: "raw"
   processed_subdir: "processed"
   alerts_subdir: "alerts"
+  models_subdir: "models"
 
 monitoring:
   wasserstein_drift_threshold: 0.15

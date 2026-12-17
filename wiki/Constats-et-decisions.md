@@ -16,6 +16,8 @@ Page de référence pour **ce qu'on a appris sur les données**, **ce qu'on a d�
 | C8 | Le jeu temps réel est une **fenêtre glissante** (les lignes disparaissent à la publication du consolidé) | Archiver nous-mêmes chaque réponse API (audit M+1) | SCRUM-45 |
 | C9 | Le TR contient les lignes futures de la journée (prévisions seules, consommation vide) et est publié avec ~20 min de retard | Points non publiés écartés ; fenêtre de recouvrement de 6 h | SCRUM-45 |
 | C10 | Open-Meteo Archive est horaire | Interpolation linéaire sur 15 min (évite des marches dans les résidus) | SCRUM-21 |
+| C11 | En août, la baisse de consommation touche les jours ouvrés, pas le dimanche ; le 15 août reste sous-estimé de +3 à +5 GW par un profil « dimanche » | Vacances scolaires croisées avec le type de jour dans le modèle de consommation attendue | SCRUM-22 |
+| C12 | La prévision RTE J est biaisée d'environ +1 GW depuis 2024 (réalisé > prévu) | Comparer les détecteurs sur la MAE et le biais, pas seulement la MAE | SCRUM-22 |
 
 ## Journal des décisions
 
@@ -28,6 +30,7 @@ Page de référence pour **ce qu'on a appris sur les données**, **ce qu'on a d�
 | 2026-11-27 | Données stockées au **pas d'origine** ; le pas de modélisation est choisi par P2 en couche traitée | Ne pas perdre d'information à l'ingestion | SCRUM-45 |
 | 2026-11-27 | Partition Parquet **par année** *(appliquée, à confirmer en équipe)* | ~5 400 petits fichiers si partition par jour | SCRUM-13 |
 | 2026-12-10 | `configs/reference_events.yaml` = **source unique** du catalogue d'événements ; `expected_alert` = vérité terrain pour l'évaluation | Le code, les tests et les notebooks lisent déjà le YAML ; un CSV en parallèle finirait par diverger | SCRUM-15 |
+| 2026-12-17 | Consommation attendue = **régression additive** (profil pas horaire x type de jour, pas horaire x HDD/CDD, Fourier annuel, fériés, vacances x type de jour) sur 3 ans glissants + correction de niveau causale (médiane 7 j), **pas MSTL** | Hors échantillon, MSTL + météo restait ~3 fois moins précis que RTE ; la régression s'en approche (MAE 2025 : 1 313 MW contre 1 159 pour RTE) sans biais ([détails](https://github.com/Sathapana/jun25_alt2_mle_mlops_anomalies_elec/blob/main/docs/modele-consommation-attendue.md)) | SCRUM-22 |
 
 ## Questions ouvertes
 
