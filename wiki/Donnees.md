@@ -28,4 +28,8 @@ Quota Opendatasoft : **50 000 appels/mois**. Cible de l'ingestion temps réel : 
 - Jointure prête pour P2 : `join_weather_to_series(series_df, weather_df)` dans `ingestion/weather_client.py`.
 
 ## Événements de référence
-Catalogue dans [`configs/reference_events.yaml`](https://github.com/Sathapana/jun25_alt2_mle_mlops_anomalies_elec/blob/main/configs/reference_events.yaml) (SCRUM-15) : vague de froid février 2012, pont du 15 août 2023, canicule août 2023, mouvements sociaux mars 2023.
+Catalogue dans [`configs/reference_events.yaml`](https://github.com/Sathapana/jun25_alt2_mle_mlops_anomalies_elec/blob/main/configs/reference_events.yaml) (SCRUM-15), **source de vérité unique** (l'ancien `reference_events.csv` joint au ticket y a été fusionné) : 24 événements de 2012 à 2026.
+- Catégories : `cold_wave`, `heatwave`, `covid_lockdown`, `social_movement`, `holiday`, `dst_change`, `energy_crisis`.
+- Champs obligatoires : `id`, `name`, `category`, `start_date`, `end_date`, `expected_alert` (alerte attendue sur la consommation nationale, hypothèse à vérifier dans éCO2mix). Optionnels : `expected_behavior`, `source_url`, `impact_source_url`, `notes`.
+- Les `id` historiques (`cold_wave_feb_2012`, `august_15_weekend`, `heatwave_aug_2023`, `industrial_strike_mar_2023`) sont utilisés par les notebooks 04/05 : ne pas les renommer.
+- Contrôles automatiques : `tests/test_reference_events.py`.
