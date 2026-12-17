@@ -16,7 +16,9 @@ Page de référence pour **ce qu'on a appris sur les données**, **ce qu'on a d�
 | C8 | Le jeu temps réel est une **fenêtre glissante** (les lignes disparaissent à la publication du consolidé) | Archiver nous-mêmes chaque réponse API (audit M+1) | SCRUM-45 |
 | C9 | Le TR contient les lignes futures de la journée (prévisions seules, consommation vide) et est publié avec ~20 min de retard | Points non publiés écartés ; fenêtre de recouvrement de 6 h | SCRUM-45 |
 | C10 | Open-Meteo Archive est horaire | Interpolation linéaire sur 15 min (évite des marches dans les résidus) | SCRUM-21 |
-| C11 | Les baselines ne comblent plus une valeur attendue manquante par la valeur réalisée : J-7 → résidu `NaN` pendant les 7 premiers jours, RTE → `NaN` si la prévision J et J-1 manque ou est invalide | Pas de fuite, mais `/detect` (Step 13) ne produit aucune alerte J-7 sur une requête de quelques heures sans historique : prévoir l'historique côté API (P3, avant Step 13) | SCRUM-17 |
+| C11 | Les baselines ne comblent plus une valeur attendue manquante par la valeur réalisée : J-7 → résidu `NaN` pendant les 7 premiers jours, RTE → `NaN` si la prévision J et J-1 manque ou est invalide | Pas de fuite, mais `/detect` (Step 13) ne produit aucune alerte J-7 sur une requête de quelques heures sans historique : prévoir l'historique côté API (P4, SCRUM-18 / Step 13, voir Q7) | SCRUM-17 |
+| C12 | En août, la baisse de consommation touche les jours ouvrés, pas le dimanche ; le 15 août reste sous-estimé de +3 à +5 GW par un profil « dimanche » | Vacances scolaires croisées avec le type de jour dans le modèle de consommation attendue | SCRUM-22 |
+| C13 | La prévision RTE J est biaisée d'environ +1 GW depuis 2024 (réalisé > prévu) | Comparer les détecteurs sur la MAE et le biais, pas seulement la MAE | SCRUM-22 |
 
 ## Journal des décisions
 
@@ -30,6 +32,7 @@ Page de référence pour **ce qu'on a appris sur les données**, **ce qu'on a d�
 | 2026-11-27 | Partition Parquet **par année** *(appliquée, à confirmer en équipe)* | ~5 400 petits fichiers si partition par jour | SCRUM-13 |
 | 2026-12-10 | `configs/reference_events.yaml` = **source unique** du catalogue d'événements ; `expected_alert` = vérité terrain pour l'évaluation | Le code, les tests et les notebooks lisent déjà le YAML ; un CSV en parallèle finirait par diverger | SCRUM-15 |
 | 2026-12-17 | `is_dst_transition` = jour local qui ne dure pas 24 h (23 h / 25 h) ; vacances scolaires par zone `is_school_holiday_A/B/C` | L'ancien calcul (décalage UTC à minuit) marquait aussi le lendemain et ratait le cas d'une seule ligne (API) | SCRUM-20 |
+| 2026-12-17 | Consommation attendue = **régression additive** (profil pas horaire x type de jour, pas horaire x HDD/CDD, Fourier annuel, fériés, vacances x type de jour) sur 3 ans glissants + correction de niveau causale (médiane 7 j), **pas MSTL** | Hors échantillon, MSTL + météo restait ~3 fois moins précis que RTE ; la régression s'en approche (MAE 2025 : 1 313 MW contre 1 159 pour RTE) sans biais ([détails](https://github.com/Sathapana/jun25_alt2_mle_mlops_anomalies_elec/blob/main/docs/modele-consommation-attendue.md)) | SCRUM-22 |
 
 ## Questions ouvertes
 
@@ -40,3 +43,5 @@ Page de référence pour **ce qu'on a appris sur les données**, **ce qu'on a d�
 | Q3 | Exception à la relecture croisée pour les « tâches simples » (docs, typo, config) ? | Équipe | prochaine réunion |
 | Q4 | Format de ticket et conventions de communication ([proposition](Conventions-equipe)) | Équipe | prochaine réunion |
 | Q5 | Cibles chiffrées des métriques et noms des rôles P1–P4 dans [CADRAGE.md](https://github.com/Sathapana/jun25_alt2_mle_mlops_anomalies_elec/blob/main/CADRAGE.md) | Équipe | clôture Step 1 |
+| Q6 | `cold_wave_feb_2012` : garder `expected_alert: true` ? Avec la météo, le pic du 08/02 (~102 GW) est prévisible (écart modèle/RTE ≈ -0,6 GW) : l'alerte pénaliserait un bon détecteur. À l'inverse, un record de consommation peut mériter une alerte opérationnelle même s'il est prévu ([détails](https://github.com/Sathapana/jun25_alt2_mle_mlops_anomalies_elec/blob/main/docs/modele-consommation-attendue.md)) | Équipe (catalogue : P2) | avant l'évaluation SCRUM-27 |
+| Q7 | Données à fournir pour scorer en service : (a) `/detect` doit recevoir l'historique qui précède la période (J-7 : 7 jours, voir C11 ; `expected_model` : 8 jours pour la correction de niveau) ; (b) `expected_model` a besoin d'une **prévision** de température (HDD/CDD), pas seulement de l'observé (lien avec Q2) | (a) P4 ; (b) P1 | (a) SCRUM-18 / Step 13 ; (b) SCRUM-16 / Step 18 |

@@ -14,6 +14,8 @@ from anomalies_elec.models.baselines import (
     count_anomaly_episodes,
 )
 from anomalies_elec.models.deseasonalize import MultiSeasonalDeseasonalizer
+from anomalies_elec.models.expected_consumption import ExpectedConsumptionModel
+from anomalies_elec.models.expected_consumption import artifact_path as expected_model_artifact_path
 from anomalies_elec.models.thresholding import DynamicThresholdDetector
 
 
@@ -23,7 +25,7 @@ def evaluate_detector(
     config: AppConfig | None = None,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Exécute un détecteur ('baseline_j7', 'baseline_j7_strict', 'baseline_rte',
-    'baseline_rte_j', 'baseline_rte_j1', 'mstl') et calcule les métriques.
+    'baseline_rte_j', 'baseline_rte_j1', 'expected_model', 'mstl') et calcule les métriques.
     """
     cfg = config or load_config()
 
@@ -66,6 +68,9 @@ def evaluate_detector(
             linear_ramp_min_steps=cfg.models.rte_linear_ramp_min_steps,
             linear_ramp_tol_mw=cfg.models.rte_linear_ramp_tol_mw,
         )
+    elif detector_type == "expected_model":
+        # Modèle entraîné au préalable (SCRUM-22) : `python -m anomalies_elec.models.expected_consumption`
+        model = ExpectedConsumptionModel.load(expected_model_artifact_path(cfg))
     else:
         model = MultiSeasonalDeseasonalizer(
             season_lengths=cfg.models.mstl_season_lengths,

@@ -59,6 +59,15 @@ class ModelsConfig(BaseModel):
     alert_budget_per_week: int = 5
 
 
+class ExpectedModelConfig(BaseModel):
+    """Modèle de consommation attendue (SCRUM-22) : régression additive calendrier + météo."""
+
+    train_years: int = 3
+    fourier_order: int = 3
+    ridge_alpha: float = 1.0
+    level_correction_days: int = 7
+
+
 class PreprocessingConfig(BaseModel):
     target_freq: str = "30min"
     max_impute_gap_minutes: int = 60
@@ -83,6 +92,7 @@ class StorageConfig(BaseModel):
     raw_subdir: str = "raw"
     processed_subdir: str = "processed"
     alerts_subdir: str = "alerts"
+    models_subdir: str = "models"
 
 
 class MonitoringConfig(BaseModel):
@@ -128,6 +138,7 @@ class AppConfig(BaseModel):
     project: ProjectConfig = Field(default_factory=ProjectConfig)
     ingestion: IngestionConfig = Field(default_factory=IngestionConfig)
     models: ModelsConfig = Field(default_factory=ModelsConfig)
+    expected_model: ExpectedModelConfig = Field(default_factory=ExpectedModelConfig)
     preprocessing: PreprocessingConfig = Field(default_factory=PreprocessingConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
     monitoring: MonitoringConfig = Field(default_factory=MonitoringConfig)
