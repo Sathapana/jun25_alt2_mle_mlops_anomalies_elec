@@ -80,8 +80,9 @@ La prévision RTE reste plus précise (elle utilise des prévisions météo et d
 ## 5. Limites et suites
 
 - **Météo en temps réel** : l'entraînement et les backtests utilisent la température observée. En service, il faudra une **prévision** de température (question ouverte Q2, P3).
+- **Historique pour `/detect`** : la correction de niveau du jour J utilise les résidus de J-7 … J-1. Sans historique, elle vaut 0 (pas de `NaN`, mais `y_hat` perd la correction et devient moins précis). `compute_residuals(df, history=...)` accepte cet historique : l'API doit envoyer au moins 8 jours avant la période à analyser (question ouverte Q7, P3, avant Step 13 ; même besoin que J-7, voir C11).
 - **Jours fériés d'été** : un férié est traité comme un dimanche ; en août l'écart férié/ouvré est plus faible et le 15 août est sous-estimé (+3 à +5 GW). À surveiller au seuillage (SCRUM-23), ou à corriger avec un type de jour « férié d'été ».
 - **Froid extrême** : sans la correction de niveau, le modèle sous-estime la vague de froid de 2017 (biais +2 GW) : la réponse au froid n'est pas tout à fait linéaire en HDD.
-- **Pic du 08/02/2012 (~102 GW)** : il est prévisible une fois la météo prise en compte (écart à RTE ≈ -0,6 GW). L'`expected_alert: true` de `cold_wave_feb_2012` dans `configs/reference_events.yaml` pénaliserait un détecteur qui tient compte de la météo : à revoir avec l'évaluation SCRUM-27.
+- **Pic du 08/02/2012 (~102 GW)** : il est prévisible une fois la météo prise en compte (écart à RTE ≈ -0,6 GW). L'`expected_alert: true` de `cold_wave_feb_2012` dans `configs/reference_events.yaml` pénaliserait un détecteur qui tient compte de la météo : question ouverte Q6, à trancher avant l'évaluation SCRUM-27.
 - **Pas de 15 min** : le ticket parle de « chaque quart d'heure » ; le modèle suit `project.freq` (30 min, décision d'équipe) et fonctionnerait au pas de 15 min si la couche traitée l'était.
 - **Suite** : seuillage dynamique sur ces résidus (SCRUM-23), suivi MLflow et registre (SCRUM-25 / SCRUM-39), choix des paramètres de correction de niveau avec les anomalies synthétiques de SCRUM-27.
