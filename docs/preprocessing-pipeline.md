@@ -65,6 +65,7 @@ Read back in Python via `read_processed_partitions(Path("data/processed/level=na
 | `hour_local`, `local_slot`, `day_of_week_local` | `int32` | `Europe/Paris` local time indices (`local_slot` $\in [0, 47]$) | [method Step 1](eda-preprocessing-methodology.md#L90-L92) |
 | `day_of_week_effective` | `int32` | Holiday → `6`, Bridge → `5`, else `day_of_week_local` | [method Step 4](eda-preprocessing-methodology.md#L113-L114), `-51.6%` MAE gain |
 | `holiday_window`, `school_holiday_weight` | `Int8`, `float64` | Offset $\in [-2, +2]$ to nearest holiday; zones A/B/C fraction | Taylor & Letham (`Prophet` windows, [revue §2.3](revue-litterature.md#L65-L70)) |
+| `is_school_holiday_A`, `is_school_holiday_B`, `is_school_holiday_C` | `bool` | School vacation flag per zone (`vacances-scolaires-france`), SCRUM-20 | [method Step 4](eda-preprocessing-methodology.md#L113-L114) |
 | `temperature_2m`, `temp_ewma_24h`, `hdd`, `cdd` | `float64` | Open-Meteo `"FR"` temp, 24h thermal inertia, degree-days | Evidently AI ([revue §2.6](revue-litterature.md#L129)), [method Step 4](eda-preprocessing-methodology.md#L115-L117) |
 | `y_lag_effective_7d`, `y_boxcox` | `float64` | Effective regime lag; Box-Cox ($\lambda = 0.19$) | Hyndman *FPP3* ([revue §2.1](revue-litterature.md#L28-L29)), [method Step 5](eda-preprocessing-methodology.md#L123-L124) |
 

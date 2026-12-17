@@ -33,3 +33,4 @@ Catalogue dans [`configs/reference_events.yaml`](https://github.com/Sathapana/ju
 - Champs obligatoires : `id`, `name`, `category`, `start_date`, `end_date`, `expected_alert` (alerte attendue sur la consommation nationale, hypothèse à vérifier dans éCO2mix). Optionnels : `expected_behavior`, `source_url`, `impact_source_url`, `notes`.
 - Les `id` historiques (`cold_wave_feb_2012`, `august_15_weekend`, `heatwave_aug_2023`, `industrial_strike_mar_2023`) sont utilisés par les notebooks 04/05 : ne pas les renommer.
 - Contrôles automatiques : `tests/test_reference_events.py`.
+- Archive : le CSV d'origine (SCRUM-15) est conservé dans `docs/reference_events.csv` pour garder la trace des sources ; il n'est **pas** lu par le code.

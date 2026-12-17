@@ -33,21 +33,20 @@ def _compute_holiday_window(
     return mapping
 
 
-def _compute_school_holiday_weights(unique_dates: list[date]) -> dict[date, float]:
-    """Calcule la fraction des zones A/B/C en vacances scolaires pour chaque date locale."""
+def _compute_school_holidays_by_zone(unique_dates: list[date]) -> dict[date, dict[str, bool]]:
+    """Indique, pour chaque date locale, si chacune des zones A/B/C est en vacances scolaires."""
     calendar = SchoolHolidayDates()
-    weights: dict[date, float] = {}
+    flags: dict[date, dict[str, bool]] = {}
     warned_years: set[int] = set()
     for d in unique_dates:
         try:
-            in_holiday = sum(1 for zone in _ZONES if calendar.is_holiday_for_zone(d, zone))
-            weights[d] = in_holiday / len(_ZONES)
+            flags[d] = {zone: calendar.is_holiday_for_zone(d, zone) for zone in _ZONES}
         except UnsupportedYearException:
             if d.year not in warned_years:
-                logger.warning("Vacances scolaires non disponibles pour l'année %d ; valeur 0.0 appliquée.", d.year)
+                logger.warning("Vacances scolaires non disponibles pour l'année %d ; valeur False appliquée.", d.year)
                 warned_years.add(d.year)
-            weights[d] = 0.0
-    return weights
+            flags[d] = {zone: False for zone in _ZONES}
+    return flags
 
 
 def enrich_french_calendar(
@@ -63,6 +62,9 @@ def enrich_french_calendar(
     Colonnes ajoutées (Phase 2) :
     - `hour_local`, `local_slot`, `day_of_week_local`, `day_of_week_effective`,
       `holiday_window` (Int8 nullable dans [-window, +window]), `school_holiday_weight`
+
+    Colonnes ajoutées (SCRUM-20) :
+    - `is_school_holiday_A`, `is_school_holiday_B`, `is_school_holiday_C`
     """
     if df.empty:
         out = df.copy()
@@ -75,6 +77,8 @@ def enrich_french_calendar(
         out["day_of_week_effective"] = pd.Series(dtype="int32")
         out["holiday_window"] = pd.Series(dtype="Int8")
         out["school_holiday_weight"] = pd.Series(dtype="float64")
+        for zone in _ZONES:
+            out[f"is_school_holiday_{zone}"] = pd.Series(dtype=bool)
         return out
 
     out = df.copy()
@@ -101,21 +105,11 @@ def enrich_french_calendar(
     is_friday_bridge = (weekdays == 4) & prev_day_is_holiday & (~out["is_holiday_fr"])
     out["is_bridge_day"] = is_monday_bridge | is_friday_bridge
 
-    # Changement d'heure été/hiver : jour local où le décalage UTC change par rapport à la veille
-    utc_offsets = ds_local.map(lambda ts: ts.utcoffset())
-    day_offsets = pd.DataFrame({"local_date": local_dates, "offset": utc_offsets}).drop_duplicates(
-        subset=["local_date"]
-    )
-    day_offsets["offset_changed"] = day_offsets["offset"] != day_offsets["offset"].shift(1)
-    if not day_offsets.empty:
-        day_offsets.iloc[0, day_offsets.columns.get_loc("offset_changed")] = False
-
-    offsets_per_day = (
-        pd.DataFrame({"local_date": local_dates, "offset": utc_offsets}).groupby("local_date")["offset"].nunique()
-    )
-    dst_dates = set(offsets_per_day[offsets_per_day > 1].index).union(
-        set(day_offsets.loc[day_offsets["offset_changed"], "local_date"])
-    )
+    # Changement d'heure été/hiver : jour local qui ne dure pas 24 h (23 h en mars, 25 h en octobre).
+    # On calcule la durée entre deux minuits locaux consécutifs, indépendamment des données présentes.
+    day_starts = pd.date_range(min(unique_dates), max(unique_dates) + timedelta(days=1), freq="D", tz=timezone)
+    is_dst_day = (day_starts[1:] - day_starts[:-1]) != pd.Timedelta(hours=24)
+    dst_dates = set(day_starts[:-1][is_dst_day].date)
     out["is_dst_transition"] = local_dates.isin(dst_dates)
 
     # Indicateurs horaires et de régime effectif (Phase 2)
@@ -131,7 +125,13 @@ def enrich_french_calendar(
     window_map = _compute_holiday_window(unique_dates, holiday_dates, holiday_window_days)
     out["holiday_window"] = pd.array(local_dates.map(window_map).tolist(), dtype="Int8")
 
-    school_map = _compute_school_holiday_weights(unique_dates)
-    out["school_holiday_weight"] = local_dates.map(school_map).astype("float64")
+    school_map = _compute_school_holidays_by_zone(unique_dates)
+    zone_columns = []
+    for zone in _ZONES:
+        zone_map = {d: flags[zone] for d, flags in school_map.items()}
+        out[f"is_school_holiday_{zone}"] = local_dates.map(zone_map).astype(bool)
+        zone_columns.append(f"is_school_holiday_{zone}")
+    # Fraction des zones en vacances (0, 1/3, 2/3 ou 1), calculée à partir des colonnes par zone
+    out["school_holiday_weight"] = out[zone_columns].mean(axis=1).astype("float64")
 
     return out
