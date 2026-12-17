@@ -5,6 +5,7 @@
 #   - expected_alert : une alerte est-elle attendue sur la consommation NATIONALE (détecteur Niveau 1) ?
 #     Hypothèse à vérifier dans éCO2mix en comparant au profil saisonnier de référence.
 # Champs optionnels : expected_behavior, source_url, impact_source_url, notes
+# Dates : jours locaux (heure de Paris), bornes incluses. Les convertir en UTC avant de filtrer `ds`.
 # Catégories : cold_wave, heatwave, holiday, social_movement, covid_lockdown, dst_change, energy_crisis
 # Ne pas renommer les id existants : ils sont utilisés par les notebooks 04/05 et les tests.
 reference_events:
