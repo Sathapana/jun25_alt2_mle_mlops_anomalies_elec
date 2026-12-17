@@ -361,17 +361,22 @@ def summarize_baseline_metrics(scored_df: pd.DataFrame, freq: str = "30min") -> 
 def evaluate_reference_events(
     scored_df: pd.DataFrame,
     events: list[dict[str, Any]],
+    timezone: str = "Europe/Paris",
 ) -> list[dict[str, Any]]:
-    """Évalue les résidus et alertes sur chaque fenêtre de `configs/reference_events.yaml`."""
+    """Évalue les résidus et alertes sur chaque fenêtre de `configs/reference_events.yaml`.
+
+    Les dates du catalogue sont des jours locaux (bornes incluses) : la fenêtre va de minuit local du
+    premier jour à minuit local du lendemain du dernier jour (exclu), convertis en UTC pour filtrer `ds`.
+    """
     if scored_df.empty or not events:
         return []
 
     ds = pd.to_datetime(scored_df["ds"], utc=True)
     results: list[dict[str, Any]] = []
     for ev in events:
-        start_ts = pd.Timestamp(ev["start_date"], tz="UTC")
-        end_ts = pd.Timestamp(ev["end_date"], tz="UTC") + pd.Timedelta(days=1) - pd.Timedelta(seconds=1)
-        window = scored_df.loc[(ds >= start_ts) & (ds <= end_ts)]
+        start_ts = pd.Timestamp(ev["start_date"]).tz_localize(timezone).tz_convert("UTC")
+        end_ts = (pd.Timestamp(ev["end_date"]) + pd.Timedelta(days=1)).tz_localize(timezone).tz_convert("UTC")
+        window = scored_df.loc[(ds >= start_ts) & (ds < end_ts)]
 
         res_valid = (
             pd.to_numeric(window["residual"], errors="coerce").dropna() if not window.empty else pd.Series(dtype=float)
@@ -449,7 +454,8 @@ def run_baselines_benchmark(
 
     events = load_reference_events()
     ref_events_report = {
-        variant: evaluate_reference_events(scored_df, events) for variant, scored_df in full_scored.items()
+        variant: evaluate_reference_events(scored_df, events, timezone=cfg.project.timezone)
+        for variant, scored_df in full_scored.items()
     }
 
     report: dict[str, Any] = {

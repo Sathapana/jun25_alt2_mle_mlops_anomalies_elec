@@ -16,6 +16,7 @@ Page de référence pour **ce qu'on a appris sur les données**, **ce qu'on a d�
 | C8 | Le jeu temps réel est une **fenêtre glissante** (les lignes disparaissent à la publication du consolidé) | Archiver nous-mêmes chaque réponse API (audit M+1) | SCRUM-45 |
 | C9 | Le TR contient les lignes futures de la journée (prévisions seules, consommation vide) et est publié avec ~20 min de retard | Points non publiés écartés ; fenêtre de recouvrement de 6 h | SCRUM-45 |
 | C10 | Open-Meteo Archive est horaire | Interpolation linéaire sur 15 min (évite des marches dans les résidus) | SCRUM-21 |
+| C11 | Les baselines ne comblent plus une valeur attendue manquante par la valeur réalisée : J-7 → résidu `NaN` pendant les 7 premiers jours, RTE → `NaN` si la prévision J et J-1 manque ou est invalide | Pas de fuite, mais `/detect` (Step 13) ne produit aucune alerte J-7 sur une requête de quelques heures sans historique : prévoir l'historique côté API (P3, avant Step 13) | SCRUM-17 |
 
 ## Journal des décisions
 

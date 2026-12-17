@@ -121,12 +121,14 @@ Inspecting EWMA error smoothing (`span=2`), threshold $\epsilon^* = 6,934.45\tex
 
 ## 5. Official Reference Events Audit ([configs/reference_events.yaml](../configs/reference_events.yaml))
 
-| Event ID | Window (UTC) | `baseline_j7_strict` MAE / Max (MW) | `baseline_j7` MAE / Max (MW) | `baseline_rte` MAE / Max (MW) | `baseline_rte_j1` MAE / Max (MW) | Episodes (All) |
+| Event ID | Window (local Paris dates) | `baseline_j7_strict` MAE / Max (MW) | `baseline_j7` MAE / Max (MW) | `baseline_rte` MAE / Max (MW) | `baseline_rte_j1` MAE / Max (MW) | Episodes (All) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`cold_wave_feb_2012`** | `2012-02-01` → `02-14` (`672` rows) | `10,472.21` / `22,790.0` | `10,472.21` / `22,790.0` | **`629.08`** / `2,672.0` | `1,182.01` / `4,277.0` | `0` |
 | **`august_15_weekend`** | `2023-08-12` → `08-16` (`240` rows) | `1,028.62` / `5,624.0` | `985.55` / `2,738.0` | **`732.90`** / `2,407.0` | `970.70` / `3,269.0` | `0` |
 | **`heatwave_aug_2023`** | `2023-08-18` → `08-25` (`384` rows) | `4,203.50` / `12,760.0` | `3,643.67` / `9,430.0` | **`607.26`** / `2,091.0` | `966.46` / `3,521.0` | `0` |
 | **`industrial_strike_mar_2023`** | `2023-03-07` → `03-10` (`192` rows) | `9,333.71` / `15,452.0` | `9,333.71` / `15,452.0` | **`1,928.38`** / `4,123.0` | `1,934.32` / `6,339.0` | `0` |
+
+> **Note (revue SCRUM-17) :** les dates du catalogue sont des jours locaux. `evaluate_reference_events` construit désormais la fenêtre de minuit local à minuit local (exclu), convertie en UTC. Les chiffres ci-dessus ont été calculés avant cette correction (fenêtre en minuit UTC, décalée de 1 h en hiver et 2 h en été) : écart négligeable sur ces fenêtres de plusieurs jours, mais la correction compte pour les événements d'un jour (fériés, changements d'heure).
 
 ![Official Reference Events: J-7 vs RTE Baselines](assets/baselines/05_reference_events_baselines.png)
 

@@ -408,3 +408,40 @@ def test_both_baselines_produce_step3_alerts_schema_and_persist(tmp_path: Path) 
         assert required_step3_cols.issubset(persisted.columns)
         assert (persisted["detector_name"] == detector_type).all()
         assert not persisted[not_null_cols].isna().any().any()
+
+
+def test_reference_event_window_uses_local_days() -> None:
+    """Les dates du catalogue sont des jours locaux : 1er mai (UTC+2) et jour de 25 h (passage à l'heure d'hiver)."""
+    ds = pd.date_range("2026-04-29", "2026-11-03", freq="30min", tz="UTC")
+    local = ds.tz_convert("Europe/Paris")
+    in_local_days = (local.date == pd.Timestamp("2026-05-01").date()) | (
+        local.date == pd.Timestamp("2026-10-25").date()
+    )
+    # Résidu de 1 000 MW uniquement pendant les jours locaux des événements : une fenêtre décalée ferait baisser la MAE
+    scored = pd.DataFrame(
+        {"unique_id": "FR", "ds": ds, "residual": np.where(in_local_days, 1000.0, 0.0), "is_anomaly": False}
+    )
+    events = [
+        {
+            "id": "labour_day",
+            "name": "1er mai",
+            "category": "holiday",
+            "start_date": "2026-05-01",
+            "end_date": "2026-05-01",
+        },
+        {
+            "id": "dst_autumn",
+            "name": "Heure d'hiver",
+            "category": "dst_change",
+            "start_date": "2026-10-25",
+            "end_date": "2026-10-25",
+        },
+    ]
+    report = {r["id"]: r for r in evaluate_reference_events(scored, events)}
+
+    # 01/05 00:00 -> 02/05 00:00 heure de Paris = 30/04 22:00 -> 01/05 22:00 UTC
+    assert report["labour_day"]["rows"] == 48
+    assert report["labour_day"]["mae_mw"] == pytest.approx(1000.0)
+    # Le 25/10/2026 dure 25 h en heure locale : 50 pas de 30 min
+    assert report["dst_autumn"]["rows"] == 50
+    assert report["dst_autumn"]["mae_mw"] == pytest.approx(1000.0)
