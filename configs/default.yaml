@@ -22,6 +22,14 @@ ingestion:
 
 models:
   weekly_lag_steps: 336          # 7 jours * 48 pas de 30 minutes
+  weekly_lag_calendar_aware: true
+  weekly_lag_fallback_expanding_median: false
+  rte_forecast_source: "auto"    # "auto" (J -> J-1), "j", ou "j1"
+  rte_sanitize_forecasts: true   # Écarte les prévisions RTE hors bornes ou rampes linéaires figées
+  rte_min_forecast_mw: 15000.0
+  rte_max_forecast_mw: 120000.0
+  rte_linear_ramp_min_steps: 6   # 3 h de pente constante (strictement causal)
+  rte_linear_ramp_tol_mw: 1.5
   mstl_season_lengths: [48, 336] # Cycle journalier (48) et hebdomadaire (336)
   prediction_interval_level: 99
   ewma_span: 2                   # Lissage sur 1 heure (2 * 30 min)

@@ -29,8 +29,9 @@ class DynamicThresholdDetector:
 
     def compute_ewma_errors(self, residuals: pd.Series) -> pd.Series:
         """Lisse la valeur absolue des résidus par moyenne mobile exponentielle."""
-        abs_err = residuals.abs().fillna(0.0)
-        return abs_err.ewm(span=self.ewma_span, adjust=False).mean()
+        abs_err = residuals.abs()
+        ewma = abs_err.ewm(span=self.ewma_span, adjust=False, ignore_na=False).mean()
+        return ewma.where(residuals.notna(), np.nan)
 
     def find_optimal_threshold(self, ewma_errors: np.ndarray) -> float:
         """Trouve le seuil non paramétrique epsilon* = mu + z* * sigma (Hundman et al., 2018)."""
@@ -121,20 +122,27 @@ class DynamicThresholdDetector:
         results: list[pd.DataFrame] = []
         for uid, group in df.groupby("unique_id", group_keys=False):
             g = group.sort_values("ds").copy()
+            valid_res = g["residual"].notna().to_numpy()
             ewma = self.compute_ewma_errors(g["residual"])
             ewma_arr = ewma.to_numpy(dtype=float)
+            finite_mask = valid_res & np.isfinite(ewma_arr)
 
-            eps = self.find_optimal_threshold(ewma_arr)
-            is_anom = self._prune_sequences(ewma_arr, eps)
+            if not np.any(finite_mask):
+                eps = 0.0
+                is_anom = np.zeros(len(g), dtype=bool)
+            else:
+                eps = self.find_optimal_threshold(ewma_arr[finite_mask])
+                safe_ewma = np.where(finite_mask, ewma_arr, 0.0)
+                is_anom = self._prune_sequences(safe_ewma, eps) & finite_mask
 
             # Si le contrôle qualité P1 a signalé une erreur de capteur, ne pas classer en anomalie réseau
             if "quality_flag" in g.columns:
                 valid_quality = (g["quality_flag"] == "OK").to_numpy()
                 is_anom = is_anom & valid_quality
 
-            g["ewma_error"] = ewma_arr
+            g["ewma_error"] = np.where(finite_mask, ewma_arr, np.nan)
             g["threshold_eps"] = eps
-            g["anomaly_score"] = np.where(eps > 0, ewma_arr / eps, 0.0)
+            g["anomaly_score"] = np.where(finite_mask & (eps > 0), ewma_arr / eps, 0.0)
             g["is_anomaly"] = is_anom
             g["alert_id"] = [f"{uid}_{ts.strftime('%Y%m%dT%H%M%SZ')}" for ts in pd.to_datetime(g["ds"], utc=True)]
             if "qualification" not in g.columns:

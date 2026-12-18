@@ -16,6 +16,7 @@ Page de référence pour **ce qu'on a appris sur les données**, **ce qu'on a d�
 | C8 | Le jeu temps réel est une **fenêtre glissante** (les lignes disparaissent à la publication du consolidé) | Archiver nous-mêmes chaque réponse API (audit M+1) | SCRUM-45 |
 | C9 | Le TR contient les lignes futures de la journée (prévisions seules, consommation vide) et est publié avec ~20 min de retard | Points non publiés écartés ; fenêtre de recouvrement de 6 h | SCRUM-45 |
 | C10 | Open-Meteo Archive est horaire | Interpolation linéaire sur 15 min (évite des marches dans les résidus) | SCRUM-21 |
+| C11 | Les baselines ne comblent plus une valeur attendue manquante par la valeur réalisée : J-7 → résidu `NaN` pendant les 7 premiers jours, RTE → `NaN` si la prévision J et J-1 manque ou est invalide | Pas de fuite, mais `/detect` (Step 13) ne produit aucune alerte J-7 sur une requête de quelques heures sans historique : prévoir l'historique côté API (P3, avant Step 13) | SCRUM-17 |
 
 ## Journal des décisions
 
@@ -28,6 +29,7 @@ Page de référence pour **ce qu'on a appris sur les données**, **ce qu'on a d�
 | 2026-11-27 | Données stockées au **pas d'origine** ; le pas de modélisation est choisi par P2 en couche traitée | Ne pas perdre d'information à l'ingestion | SCRUM-45 |
 | 2026-11-27 | Partition Parquet **par année** *(appliquée, à confirmer en équipe)* | ~5 400 petits fichiers si partition par jour | SCRUM-13 |
 | 2026-12-10 | `configs/reference_events.yaml` = **source unique** du catalogue d'événements ; `expected_alert` = vérité terrain pour l'évaluation | Le code, les tests et les notebooks lisent déjà le YAML ; un CSV en parallèle finirait par diverger | SCRUM-15 |
+| 2026-12-17 | `is_dst_transition` = jour local qui ne dure pas 24 h (23 h / 25 h) ; vacances scolaires par zone `is_school_holiday_A/B/C` | L'ancien calcul (décalage UTC à minuit) marquait aussi le lendemain et ratait le cas d'une seule ligne (API) | SCRUM-20 |
 
 ## Questions ouvertes
 
