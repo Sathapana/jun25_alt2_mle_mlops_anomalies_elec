@@ -39,13 +39,41 @@ def test_inject_standard_anomalies_rejects_too_short_series() -> None:
 
 
 def test_evaluate_on_series_returns_metrics_and_budget_check() -> None:
-    result = evaluate_on_series(_four_weeks(), detector_type="baseline_rte", config=load_config())
+    result = evaluate_on_series(_four_weeks(), detector_type="baseline_rte", config=load_config(), events=[])
 
     assert result["detector"] == "baseline_rte"
     assert result["n_true_events"] == 8
     assert 0.0 <= result["recall"] <= 1.0
     assert result["alert_budget_per_week"] == 5
     assert isinstance(result["within_alert_budget"], bool)
+
+
+def test_evaluate_on_series_includes_reference_events_report() -> None:
+    # Un événement dans la période (silence attendu) et un hors période (pas de données)
+    events = [
+        {
+            "id": "dans_la_periode",
+            "name": "x",
+            "category": "test",
+            "start_date": "2025-01-20",
+            "end_date": "2025-01-21",
+            "expected_alert": False,
+        },
+        {
+            "id": "hors_periode",
+            "name": "y",
+            "category": "test",
+            "start_date": "2024-07-14",
+            "end_date": "2024-07-14",
+            "expected_alert": True,
+        },
+    ]
+
+    result = evaluate_on_series(_four_weeks(), detector_type="baseline_rte", config=load_config(), events=events)
+
+    outcomes = {ev["id"]: ev["outcome"] for ev in result["reference_events"]["events"]}
+    assert outcomes["hors_periode"] == "no_data"
+    assert outcomes["dans_la_periode"] in ("correct_silence", "false_alarm")
 
 
 def test_evaluate_on_series_rejects_unknown_detector() -> None:

@@ -15,7 +15,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from anomalies_elec.config import AppConfig, load_config
+from anomalies_elec.config import AppConfig, load_config, load_reference_events
+from anomalies_elec.evaluation.events import evaluate_event_expectations
 from anomalies_elec.evaluation.metrics import compute_detection_metrics
 from anomalies_elec.evaluation.synthetic import inject_frozen_sensor, inject_level_shift, inject_spike
 from anomalies_elec.features.preprocess import read_processed_partitions
@@ -59,15 +60,29 @@ def inject_standard_anomalies(df: pd.DataFrame, warmup_steps: int, rounds: int =
     return out
 
 
-def evaluate_on_series(df: pd.DataFrame, detector_type: str, config: AppConfig | None = None) -> dict:
-    """Injecte les anomalies, lance le détecteur et renvoie ses métriques."""
+def evaluate_on_series(
+    df: pd.DataFrame,
+    detector_type: str,
+    config: AppConfig | None = None,
+    events: list[dict] | None = None,
+) -> dict:
+    """Évalue un détecteur de deux façons :
+
+    1. sur la série avec des anomalies synthétiques injectées → précision, rappel, délai, alertes/semaine ;
+    2. sur la série propre (sans injection) → croisement `expected_alert` × alertes des événements de référence.
+    """
     if detector_type not in DETECTORS:
         raise ValueError(f"Détecteur inconnu : {detector_type}. Choix possibles : {', '.join(DETECTORS)}")
     cfg = config or load_config()
+    catalog = load_reference_events() if events is None else events
 
     injected = inject_standard_anomalies(df, warmup_steps=cfg.models.weekly_lag_steps)
-    scored, _ = evaluate_detector(injected, detector_type=detector_type, config=cfg)
-    metrics = compute_detection_metrics(scored)
+    scored_injected, _ = evaluate_detector(injected, detector_type=detector_type, config=cfg)
+    metrics = compute_detection_metrics(scored_injected)
+
+    # Les vrais événements sont évalués sans anomalies injectées, pour ne pas fausser leurs fenêtres
+    scored_clean, _ = evaluate_detector(df, detector_type=detector_type, config=cfg)
+    reference_events = evaluate_event_expectations(scored_clean, catalog)
 
     budget = cfg.models.alert_budget_per_week
     return {
@@ -75,6 +90,7 @@ def evaluate_on_series(df: pd.DataFrame, detector_type: str, config: AppConfig |
         **metrics,
         "alert_budget_per_week": budget,
         "within_alert_budget": bool(metrics["alerts_per_week"] <= budget),
+        "reference_events": reference_events,
     }
 
 
